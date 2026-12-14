@@ -16,9 +16,17 @@
 
 | 版本 | 文件 | 说明 |
 |---|---|---|
-| **r3（推荐）** | `oray-pgy-1.7.1.77200-r3.apk` | 在 r2 基础上**修复 init 脚本 procd 死锁**——r2 的"保存并应用"会卡死、刷新网页重新提交表单，r3 彻底修复。 |
+| **r4（推荐）** | `oray-pgy-1.7.1.77200-r4.apk` | 中文界面全面改版（仿 iStoreEnhance 标准 LuCI 布局）+ 组网完成自动隐藏配置区 + init start/stop 修复 + 日志页返回改 GET（不再触发"重新提交表单"）。 |
+| **r3** | `oray-pgy-1.7.1.77200-r3.apk` | 在 r2 基础上**修复 init 脚本 procd 死锁**——r2 的"保存并应用"会卡死、刷新网页重新提交表单，r3 彻底修复。 |
 | r2 | `oray-pgy-1.7.1.77200-r2.apk` | 新增 LAN→隧道防火墙放行：`pgy-lan.nft` + 安装时自动注册 UCI include；卸载时对称清理。 |
 | r1 | `oray-pgy-1.7.1.77200.apk` | 初版，仅含客户端 + LuCI，需手动放行 LAN→隧道转发。 |
+
+**r4 相比 r3 的改进内容：**
+
+- **中文界面改版**：状态区（legend）+ 配置区（h3，标准 LuCI cbi-value 表单行），全中文；"启用"改为 iOS 风格开关；底部"注册体验组网服务"指南卡（四步注册指引 + 注册/帮助超链接，未登录时显示、组网完成后隐藏）
+- **配置区显隐逻辑**：组网完成（P2P connected）→ 自动隐藏配置区与指南卡；未登录/退出登录后 → 显示，方便填写 SN
+- **init 脚本 start/stop 修复**：iStoreOS 的 `/etc/rc.common` 里 `start()`/`stop()` 是空实现（`return 0`），init 脚本必须自己覆盖——r4 在脚本体内定义 `start() { start_service; }` + `stop() { stop_service; }`，"退出登录"按钮实测生效
+- **日志页返回按钮改 GET**：r3 及以前日志页的"返回状态页"是 POST 表单，POST 到页面 URL 会触发 LuCI 的"请重新提交表单"提示页；r4 改为 GET 链接，往返无提示
 
 **r3 相比 r2 的修复内容：**
 
@@ -130,6 +138,7 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
+| `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
 | `oray-pgy-1.7.1.77200-r3.apk` | 2,634,200 bytes | `7fda32869798af95c0f877ac59427e521fa445ca2e45522f5fefe17a76d72750` |
 | `oray-pgy-1.7.1.77200-r2.apk` | 2,634,211 bytes | `440348efb135d50c12ef4deac534e8bce33a39b0804a3eed87933cab701f88e9` |
 | `oray-pgy-1.7.1.77200.apk`（r1） | 2,634,098 bytes | `f56ab62ff46f532b82e3a41c9f29477717be6330633d9bfb32a9ffc0de9d6b48` |
