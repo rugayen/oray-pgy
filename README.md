@@ -16,7 +16,8 @@
 
 | 版本 | 文件 | 说明 |
 |---|---|---|
-| **r4（推荐）** | `oray-pgy-1.7.1.77200-r4.apk` | 中文界面全面改版（仿 iStoreEnhance 标准 LuCI 布局）+ 组网完成自动隐藏配置区 + init start/stop 修复 + 日志页返回改 GET（不再触发"重新提交表单"）。 |
+| **r5（推荐）** | `oray-pkg-1.7.1.77200-r5.apk` | 修复 r4 的 `pgy-lan.nft` 链名冲突——r4 及以前版本的片段声明 `chain forward {}` 与 fw4 基链同名，**设备重启后 fw4 加载失败、LAN 断网**；r5 改为独立 priority -10 基链，重启安全。 |
+| **r4** | `oray-pgy-1.7.1.77200-r4.apk` | 中文界面全面改版（仿 iStoreEnhance 标准 LuCI 布局）+ 组网完成自动隐藏配置区 + init start/stop 修复 + 日志页返回改 GET（不再触发"重新提交表单"）。⚠️ pgy-lan.nft 有链名冲突 bug，重启断网，建议用 r5。 |
 | **r3** | `oray-pgy-1.7.1.77200-r3.apk` | 在 r2 基础上**修复 init 脚本 procd 死锁**——r2 的"保存并应用"会卡死、刷新网页重新提交表单，r3 彻底修复。 |
 | r2 | `oray-pgy-1.7.1.77200-r2.apk` | 新增 LAN→隧道防火墙放行：`pgy-lan.nft` + 安装时自动注册 UCI include；卸载时对称清理。 |
 | r1 | `oray-pgy-1.7.1.77200.apk` | 初版，仅含客户端 + LuCI，需手动放行 LAN→隧道转发。 |
@@ -138,6 +139,7 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
+| `oray-pkg-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
 | `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
 | `oray-pgy-1.7.1.77200-r3.apk` | 2,634,200 bytes | `7fda32869798af95c0f877ac59427e521fa445ca2e45522f5fefe17a76d72750` |
 | `oray-pgy-1.7.1.77200-r2.apk` | 2,634,211 bytes | `440348efb135d50c12ef4deac534e8bce33a39b0804a3eed87933cab701f88e9` |
