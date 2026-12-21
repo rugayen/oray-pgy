@@ -141,7 +141,7 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `oray-pkg-1.7.1.77200-r6.apk` | 2,635,253 bytes | `b0722530b9744278ac03e657621358012cf1a319fbd516c27e84f9d8a1d481f0` |
+| `oray-pkg-1.7.1.77200-r6.apk` | 2,635,249 bytes | `e6af70d7120f0f77e214e9b529d2f6c34deb3ee0486e28861153ff601cd4a045` |
 | `oray-pkg-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
 | `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
 | `oray-pgy-1.7.1.77200-r3.apk` | 2,634,200 bytes | `7fda32869798af95c0f877ac59427e521fa445ca2e45522f5fefe17a76d72750` |
