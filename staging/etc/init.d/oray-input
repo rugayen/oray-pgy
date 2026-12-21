@@ -1,11 +1,62 @@
 #!/bin/sh /etc/rc.common
 # Allow ingress from oray (pgy) tunnel interface into fw4 input chain.
+#
+# fw4 rebuilds its ruleset on every restart/reload, which drops rules that
+# were inserted manually. The start() hook inserts the rule and also starts
+# a watchdog daemon that re-inserts it whenever fw4 rebuilds the chain.
+#
+# The watchdog is managed with a pid file rather than procd: procd_* helpers
+# are not available in this rc.common, and a plain daemon keeps this init
+# script consistent with orayvpn_s (which also runs untracked by procd).
 START=70
+STOP=71
+
+WATCHDOG=/usr/share/oray/oray-input-watchdog.sh
+PIDFILE=/var/run/oray-input-watchdog.pid
+
+rule_present() {
+    nft list chain inet fw4 input 2>/dev/null | grep -q 'oray-tunnel-input'
+}
+
+insert_rule() {
+    rule_present && return 0
+    nft insert rule inet fw4 input iifname "oray_vnc" counter accept \
+        comment "oray-tunnel-input" 2>/dev/null
+}
+
+remove_rule() {
+    # "nft delete rule" only accepts a handle, not an expression match.
+    while true; do
+        h=$(nft -a list chain inet fw4 input 2>/dev/null |
+            grep 'oray-tunnel-input' |
+            sed -n 's/.*# handle \([0-9][0-9]*\).*/\1/p' | head -1)
+        [ -z "$h" ] && break
+        nft delete rule inet fw4 input handle "$h" 2>/dev/null || break
+    done
+}
+stop_watchdog() {
+    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
+    rm -f "$PIDFILE"
+}
+
+start_watchdog() {
+    [ -x "$WATCHDOG" ] || return 0
+    stop_watchdog
+    "$WATCHDOG" >/dev/null 2>&1 &
+    echo $! > "$PIDFILE"
+}
 
 start() {
-    nft insert rule inet fw4 input iifname "oray_vnc" counter accept comment "oray-tunnel-input" 2>/dev/null
+    insert_rule
+    start_watchdog
 }
 
 stop() {
-    nft delete rule inet fw4 input iifname "oray_vnc" 2>/dev/null
+    stop_watchdog
+    remove_rule
+}
+
+reload_service() {
+    stop
+    start
 }

@@ -34,13 +34,13 @@ jobs:
           APK=$(find build -maxdepth 3 -name apk -type f -perm -u+x | head -1)
           $APK mkpkg --help | head -3
 
-      - name: Package oray-pgy r6
+      - name: Package oray-pgy r7
         run: |
           APK=$(find /tmp/apk-tools/build -maxdepth 3 -name apk -type f -perm -u+x | head -1)
           echo "using apk binary: $APK"
           $APK mkpkg \
             --info 'name:oray-pgy' \
-            --info 'version:1.7.1.77200-r6' \
+            --info 'version:1.7.1.77200-r7' \
             --info 'arch:aarch64_generic' \
             --info 'description:Pgy embedded SD-WAN client v1.7.1.77200, with LuCI UI, LAN-to-tunnel forwarding and tunnel-input firewall accept' \
             --info 'license:Proprietary' \
@@ -51,19 +51,19 @@ jobs:
             --script 'post-install:staging/scripts/post-install' \
             --script 'pre-deinstall:staging/scripts/pre-deinstall' \
             --files staging \
-            --output oray-pkg-1.7.1.77200-r6.apk
-          ls -l oray-pkg-1.7.1.77200-r6.apk
-          sha256sum oray-pkg-1.7.1.77200-r6.apk
+            --output oray-pkg-1.7.1.77200-r7.apk
+          ls -l oray-pkg-1.7.1.77200-r7.apk
+          sha256sum oray-pkg-1.7.1.77200-r7.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: oray-pkg-r6
-          path: oray-pkg-1.7.1.77200-r6.apk
+          name: oray-pkg-r7
+          path: oray-pkg-1.7.1.77200-r7.apk
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
-          files: oray-pkg-1.7.1.77200-r6.apk
+          files: oray-pkg-1.7.1.77200-r7.apk
           generate_release_notes: true
