@@ -16,7 +16,8 @@
 
 | 版本 | 文件 | 说明 |
 |---|---|---|
-| **r6（推荐）** | `oray-pkg-1.7.1.77200-r6.apk` | **新增隧道入站放行**：内置 `/etc/init.d/oray-input`（START=70），安装时自动 enable+start，把 `iifname "oray_vnc" counter accept` 插入 fw4 input 链顶部——解决**隧道对端设备访问本机服务被 fw4 input 默认 drop 拒绝**的问题（NEO4 等设备 ping/HTTP/SSH 到网关 100% 丢包的根因）。fw4 restart 后规则会被清掉，init 脚本开机自启自动补回。 |
+| **r7（推荐）** | `oray-pkg-1.7.1.77200-r7.apk` | **修复 r6 的持久化缺陷**：实测 r6 设备重启后 `oray-tunnel-input` 规则会丢——fw4 在 init 序列后期会再 reload 一次，把启动时手工 insert 的规则清掉。r7 内置 `/usr/share/oray/oray-input-watchdog.sh` 守护（10 秒轮询），规则被 fw4 重建时自动补回；`nft delete rule` 改按 handle 删除并去重；脚本权限位修正为 755。**已实测**：重启后规则存在、watchdog 存活、firewall restart 后 10 秒内恢复。 |
+| **r6** | `oray-pkg-1.7.1.77200-r6.apk` | **新增隧道入站放行**：内置 `/etc/init.d/oray-input`（START=70），安装时自动 enable+start，把 `iifname "oray_vnc" counter accept` 插入 fw4 input 链顶部——解决**隧道对端设备访问本机服务被 fw4 input 默认 drop 拒绝**的问题（NEO4 等设备 ping/HTTP/SSH 到网关 100% 丢包的根因）。⚠️ 重启后规则会丢，请用 r7。 |
 | **r5** | `oray-pkg-1.7.1.77200-r5.apk` | 修复 r4 的 `pgy-lan.nft` 链名冲突——r4 及以前版本的片段声明 `chain forward {}` 与 fw4 基链同名，**设备重启后 fw4 加载失败、LAN 断网**；r5 改为独立 priority -10 基链，重启安全。 |
 | **r4** | `oray-pgy-1.7.1.77200-r4.apk` | 中文界面全面改版（仿 iStoreEnhance 标准 LuCI 布局）+ 组网完成自动隐藏配置区 + init start/stop 修复 + 日志页返回改 GET（不再触发"重新提交表单"）。⚠️ pgy-lan.nft 有链名冲突 bug，重启断网，建议用 r5。 |
 | **r3** | `oray-pgy-1.7.1.77200-r3.apk` | 在 r2 基础上**修复 init 脚本 procd 死锁**——r2 的"保存并应用"会卡死、刷新网页重新提交表单，r3 彻底修复。 |
@@ -55,6 +56,7 @@ init 脚本 r1/r2 声明了 `USE_PROCD=1`（procd 跟踪模式）但 `start_serv
 | OpenSSL 运行库 | `/usr/lib/libssl.so.1.0.0`、`/usr/lib/libcrypto.so.1.0.0` | 客户端依赖的 1.0.0 版库 |
 | init 脚本 | `/etc/init.d/orayvpn_s` | 启停/自启（enable/start/stop/reload） |
 | init 脚本（r6 新增） | `/etc/init.d/oray-input` | START=70，fw4 input 链顶部插入 `iifname "oray_vnc" counter accept`，解决隧道对端访问本机服务被拒问题 |
+| 守护脚本（r7 新增） | `/usr/share/oray/oray-input-watchdog.sh` | 10 秒轮询，fw4 重建 ruleset 导致 input 规则丢失时自动补回（pidfile `/var/run/oray-input-watchdog.pid`） |
 | UCI 配置 | `/etc/config/oray_pgy` | `enable=1`，**SN/密码留空**（需用户自行填写） |
 | 防火墙规则 | `/etc/nftables.d/pgy-lan.nft` | r2 新增：LAN→隧道转发放行 |
 | LuCI 应用 | `/usr/lib/lua/luci/controller/oray_pgy.lua`、`model/cbi/oray_pgy/overview.lua`、`view/oray_pgy/*.htm` | 状态页 / 配置表单 / 日志页 |
@@ -75,10 +77,10 @@ init 脚本 r1/r2 声明了 `USE_PROCD=1`（procd 跟踪模式）但 `start_serv
 
 ```sh
 # 上传到设备（本地执行）
-scp oray-pkg-1.7.1.77200-r6.apk root@<设备IP>:/tmp/
+scp oray-pkg-1.7.1.77200-r7.apk root@<设备IP>:/tmp/
 
 # 设备上安装（本机 apk 的依赖解析会因联网挂起，需加这两个参数）
-apk add --force-non-repository --allow-untrusted /tmp/oray-pkg-1.7.1.77200-r6.apk
+apk add --force-non-repository --allow-untrusted /tmp/oray-pkg-1.7.1.77200-r7.apk
 ```
 
 > 说明：本机 `apk add` 在解析仓库依赖时会联网挂起；`--force-non-repository` 强制按本地包安装，`--allow-untrusted` 允许未签名包。两者都不影响包内文件的落盘与安装脚本执行。
@@ -141,6 +143,7 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
+| `oray-pkg-1.7.1.77200-r7.apk` | 2,636,538 bytes | `2724e1b279669ab58985674eafbba9ecb0e6ddd461b35471bd5e5f58e42eecd6` |
 | `oray-pkg-1.7.1.77200-r6.apk` | 2,635,249 bytes | `e6af70d7120f0f77e214e9b529d2f6c34deb3ee0486e28861153ff601cd4a045` |
 | `oray-pkg-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
 | `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
@@ -429,7 +432,7 @@ $APK mkpkg \
   --script 'post-install:staging/scripts/post-install' \
   --script 'pre-deinstall:staging/scripts/pre-deinstall' \
   --files staging \
-  --output oray-pkg-1.7.1.77200-r6.apk
+  --output oray-pkg-1.7.1.77200-r7.apk
 ```
 
 > 注：mkpkg 来自 apk-tools master 源码编译（`src/app_mkpkg.c`），GitHub Actions 里用 `apt install meson ninja-build` + `meson setup` + `ninja -C build` 构建。编译产物可执行文件在 `build/src/apk`（meson 输出路径，不是 `build/apk`）。
@@ -439,7 +442,7 @@ $APK mkpkg \
 验证与交付：
 
 ```sh
-apk adbdump oray-pkg-1.7.1.77200-r6.apk | grep -E 'name:|version:|arch:'
+apk adbdump oray-pkg-1.7.1.77200-r7.apk | grep -E 'name:|version:|arch:'
 mkdir -p /tmp/extest && cd /tmp/extest
 apk extract --allow-untrusted oray-pkg-1.7.1.77200-r6.apk
 ls /tmp/extest/etc/nftables.d/ /tmp/extest/scripts/
