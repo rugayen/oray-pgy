@@ -30,11 +30,15 @@ jobs:
             -Dpython=disabled -Durl_backend=wget -Dzstd=disabled \
             -Dcrypto_backend=openssl -Dtests=disabled
           ninja -C build
-          ./build/apk mkpkg --help | head -3
+          find build -maxdepth 3 -name apk -type f -perm -u+x
+          APK=$(find build -maxdepth 3 -name apk -type f -perm -u+x | head -1)
+          $APK mkpkg --help | head -3
 
       - name: Package oray-pgy r6
         run: |
-          /tmp/apk-tools/build/apk mkpkg \
+          APK=$(find /tmp/apk-tools/build -maxdepth 3 -name apk -type f -perm -u+x | head -1)
+          echo "using apk binary: $APK"
+          $APK mkpkg \
             --info 'name:oray-pgy' \
             --info 'version:1.7.1.77200-r6' \
             --info 'arch:aarch64_generic' \
