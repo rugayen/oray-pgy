@@ -141,6 +141,7 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
+| `oray-pkg-1.7.1.77200-r6.apk` | 2,635,253 bytes | `b0722530b9744278ac03e657621358012cf1a319fbd516c27e84f9d8a1d481f0` |
 | `oray-pkg-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
 | `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
 | `oray-pgy-1.7.1.77200-r3.apk` | 2,634,200 bytes | `7fda32869798af95c0f877ac59427e521fa445ca2e45522f5fefe17a76d72750` |
@@ -413,30 +414,34 @@ rm -rf /etc/oray
 打包命令（r1 → r6 仅版本号、描述与 staging 内容不同）：
 
 ```sh
-/tmp/src/apk-tools-master/build/apk mkpkg \
+# 由 GitHub Actions 自动执行（.github/workflows/build.yml）
+APK=$(find /tmp/apk-tools/build -maxdepth 3 -name apk -type f -perm -u+x | head -1)
+$APK mkpkg \
   --info 'name:oray-pgy' \
   --info 'version:1.7.1.77200-r6' \
   --info 'arch:aarch64_generic' \
-  --info 'description:Pgy (蒲公英) embedded SD-WAN client v1.7.1.77200, with LuCI UI, LAN-to-tunnel forwarding and tunnel-input firewall accept' \
+  --info 'description:Pgy embedded SD-WAN client v1.7.1.77200, with LuCI UI, LAN-to-tunnel forwarding and tunnel-input firewall accept' \
   --info 'license:Proprietary' \
   --info 'origin:oray-pgy' \
   --info 'url:https://pgy.oray.com/' \
   --info 'maintainer:WorkBuddy' \
   --info 'depends:luci-base' \
-  --script 'post-install:/tmp/pgy-staging-r6/scripts/post-install' \
-  --script 'pre-deinstall:/tmp/pgy-staging-r6/scripts/pre-deinstall' \
-  --files /tmp/pgy-staging-r6 \
-  --output /tmp/oray-pkg-1.7.1.77200-r6.apk
+  --script 'post-install:staging/scripts/post-install' \
+  --script 'pre-deinstall:staging/scripts/pre-deinstall' \
+  --files staging \
+  --output oray-pkg-1.7.1.77200-r6.apk
 ```
 
-> 注：mkpkg 来自 apk-tools master 源码编译（`app_mkpkg.c`），构建链：gcc + meson + ninja + openssl 头文件（OpenWrt 的 `libopenssl-devcrypto` 不带 pkg-config 文件与头文件，需手工补 `openssl.pc` 与从 alpine 包提取 `/usr/include/openssl`）。
+> 注：mkpkg 来自 apk-tools master 源码编译（`src/app_mkpkg.c`），GitHub Actions 里用 `apt install meson ninja-build` + `meson setup` + `ninja -C build` 构建。编译产物可执行文件在 `build/src/apk`（meson 输出路径，不是 `build/apk`）。
+>
+> 仓库结构：`staging/` 目录是打包用的完整文件树（`etc/`、`usr/`、`scripts/`），Actions 直接以 `--files staging` 打包；`staging/scripts/post-install` 与 `pre-deinstall` 是 apk 的安装/卸载脚本。
 
 验证与交付：
 
 ```sh
-apk adbdump /tmp/oray-pgy-1.7.1.77200-r2.apk | grep -E 'name:|version:|arch:'
+apk adbdump oray-pkg-1.7.1.77200-r6.apk | grep -E 'name:|version:|arch:'
 mkdir -p /tmp/extest && cd /tmp/extest
-apk extract --allow-untrusted /tmp/oray-pgy-1.7.1.77200-r2.apk
+apk extract --allow-untrusted oray-pkg-1.7.1.77200-r6.apk
 ls /tmp/extest/etc/nftables.d/ /tmp/extest/scripts/
 # 用 rcp 拉回本地工作区，然后清理设备上所有临时文件
 ```
