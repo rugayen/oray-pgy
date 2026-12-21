@@ -1,0 +1,4 @@
+config global 'global'
+	option enable '1'
+	option sn ''
+	option pwd ''

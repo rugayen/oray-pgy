@@ -1,0 +1,13 @@
+#!/bin/sh
+mkdir -p /etc/oray/pgyvpn /var/log/oray
+uci -q del firewall.pgy_lan_include 2>/dev/null
+uci -q batch << 'UCIEOF'
+firewall.pgy_lan_include=include
+firewall.pgy_lan_include.path='/etc/nftables.d/pgy-lan.nft'
+firewall.pgy_lan_include.reload='1'
+UCIEOF
+uci commit firewall
+/etc/init.d/oray-input enable
+/etc/init.d/oray-input start
+/etc/init.d/orayvpn_s enable
+/etc/init.d/orayvpn_s start

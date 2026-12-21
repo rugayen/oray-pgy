@@ -1,0 +1,136 @@
+<%# overview.htm — layout modeled on iStoreEnhance (KSpeeder) page: standard LuCI cbi-map %>
+<%+header%>
+
+<%
+local sn = luci.sys.exec("uci -q get oray_pgy.global.sn 2>/dev/null | tr -d '\\n'")
+local enable = luci.sys.exec("uci -q get oray_pgy.global.enable 2>/dev/null | tr -d '\\n'")
+local running = (luci.sys.exec("pgrep pgyvpn_svr 2>/dev/null | head -1"):match("%S") ~= nil)
+local logtext = io.open("/var/log/oray/pgyvpnsvr.log", "r")
+local logged_in = false
+local vip = ""
+if logtext then
+	for line in logtext:lines() do
+		if line:match("P2P.*connected") then logged_in = true end
+		if line:match("insert mbr route.*ip=([%d%.]+)") then vip = line:match("insert mbr route.*ip=([%d%.]+)") end
+	end
+	logtext:close()
+end
+local status_txt = running and (logged_in and "组网完成" or "运行中，未登录") or "已停止"
+local status_style = running and logged_in and "color:green" or "color:red"
+local show_cfg = not (running and logged_in)
+%>
+
+<style>
+.cbi-button.cbi-button-apply { margin-right: 6px; }
+.toggle-switch {
+	position: relative; display: inline-block; width: 44px; height: 24px;
+	vertical-align: middle; cursor: pointer;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-slider {
+	position: absolute; inset: 0; background: #dcdfe6; border-radius: 24px;
+	transition: background .2s;
+}
+.toggle-slider::before {
+	content: ""; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px;
+	background: #fff; border-radius: 50%; transition: transform .2s;
+	box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.toggle-switch input:checked + .toggle-slider { background: #409eff; }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+</style>
+
+<div class="cbi-map">
+	<h2 name="content">蒲公英异地组网</h2>
+	<p>蒲公英 SD-WAN，为个人和企业用户提供简单、安全、稳定、灵活的异地组网方案。不受地域及公网 IP 限制，快速组建异地虚拟局域网络，打破信息传输壁垒，解决数据远程互访的难题。</p>
+</div>
+
+<div class="cbi-section">
+	<legend>账号与组网状态</legend>
+	<p><strong>贝锐SN码/账号：</strong><%=sn or "-"%></p>
+	<p><strong>组网状态：</strong><em style="<%=status_style%>"><%=status_txt%></em></p>
+	<p><strong>虚拟IP：</strong><%=vip or "-"%></p>
+	<p>
+		<a href="https://console.sdwan.oray.com/zh/main" target="_blank" class="cbi-button cbi-button-apply">查看网络</a>
+		<a href="<%=build_url("admin","services","oray_pgy","logs")%>" class="cbi-button cbi-button-apply">查看日志</a>
+		<button class="cbi-button cbi-button-reset" onclick="restartSvc()">退出登录</button>
+	</p>
+</div>
+
+<%
+if show_cfg then
+%>
+<div class="cbi-section">
+	<h3>组网配置</h3>
+	<div class="cbi-section-node">
+		<div class="cbi-value">
+			<label class="cbi-value-title">启用</label>
+			<div class="cbi-value-field">
+				<label class="toggle-switch">
+					<input type="checkbox" id="enable" <%=enable == "1" and "checked" or ""%>>
+					<span class="toggle-slider"></span>
+				</label>
+			</div>
+		</div>
+		<div class="cbi-value">
+			<label class="cbi-value-title" for="sn">SN 码</label>
+			<div class="cbi-value-field">
+				<input type="text" id="sn" name="sn" value="<%=sn or ""%>" placeholder="例如 P1xxxxxxxxx">
+			</div>
+		</div>
+		<div class="cbi-value">
+			<label class="cbi-value-title" for="pwd">密码</label>
+			<div class="cbi-value-field">
+				<input type="password" id="pwd" name="pwd" value="<%=pwd or ""%>">
+			</div>
+		</div>
+		<div class="cbi-value">
+			<div class="cbi-value-field">
+				<button class="cbi-button cbi-button-apply" onclick="saveCfg()">保存并应用</button>
+			</div>
+		</div>
+	</div>
+</div>
+<%
+end
+%>
+
+<%
+if show_cfg then
+%>
+<div class="cbi-section" style="background:#f5f7fa;border:1px solid #e4e7ed;border-radius:6px;padding:16px 20px;">
+	<h3 style="margin-top:0;">注册体验组网服务</h3>
+	<p style="color:#606266;font-size:13px;line-height:1.8;">
+		首次使用蒲公英异地组网？按以下步骤快速开通：<br>
+		1. 访问 <a href="https://p.oray.com" target="_blank" style="color:#409eff;">蒲公英管理平台</a> 注册贝锐账号<br>
+		2. 登录后在「硬件成员」中添加第三方硬件，获取 SN 码<br>
+		3. 将 SN 码和密码填入上方「组网配置」区域，点击保存并应用<br>
+		4. 等待约 10 秒，组网状态变为「组网完成」即成功
+	</p>
+	<p style="margin-bottom:0;">
+		<a href="https://p.oray.com" target="_blank" class="cbi-button cbi-button-apply">前往注册 / 登录</a>
+		<a href="https://service.oray.com" target="_blank" class="cbi-button">使用帮助</a>
+	</p>
+</div>
+<%
+end
+%>
+
+<script>
+function restartSvc() {
+	(function(){ var f = document.createElement("form");
+		f.method = "POST"; f.action = "<%=build_url("admin","services","oray_pgy","stop")%>";
+		document.body.appendChild(f); f.submit(); })();
+}
+function saveCfg() {
+	(function(){ var f = document.createElement("form");
+		f.method = "POST"; f.action = "<%=build_url("admin","services","oray_pgy","save")%>";
+		var e = document.getElementById("enable");
+		var i = document.createElement("input"); i.type="hidden"; i.name="enable"; i.value = e && e.checked ? "1" : "0"; f.appendChild(i);
+		var s = document.getElementById("sn"); if (s) { var i2=document.createElement("input"); i2.type="hidden"; i2.name="sn"; i2.value=s.value; f.appendChild(i2); }
+		var p = document.getElementById("pwd"); if (p) { var i3=document.createElement("input"); i3.type="hidden"; i3.name="pwd"; i3.value=p.value; f.appendChild(i3); }
+		document.body.appendChild(f); f.submit(); })();
+}
+</script>
+
+<%+footer%>

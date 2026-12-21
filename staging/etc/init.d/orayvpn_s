@@ -1,0 +1,45 @@
+#!/bin/sh /etc/rc.common
+# Pgy embedded client v1.7.1.77200 (extracted from H3C 192.168.0.1, musl)
+START=62
+STOP=62
+# no procd tracking: plain daemon script
+stop() { stop_service; }
+start() { start_service; }
+
+start_service()
+{
+    enable=$(uci -q get oray_pgy.global.enable)
+    [ -z "$enable" ] && enable=1
+    case "$enable" in
+        true|1|on|yes) ;;
+        *) logger -t pgyvpn "enable=[$enable] not starting"; return 0 ;;
+    esac
+    [ -n "$(pgrep pgyvpn_svr)" ] && return 0
+    local_ip=$(uci -q get network.lan.ipaddr | cut -d/ -f1)
+    local_cidr=$(uci -q get network.lan.ipaddr | cut -d/ -f2)
+    [ -z "$local_cidr" ] && local_cidr=24
+    case $local_cidr in
+        8) local_mask=255.0.0.0;; 16) local_mask=255.255.0.0;;
+        24) local_mask=255.255.255.0;; *) local_mask=255.255.255.0;;
+    esac
+    mkdir -p /etc/oray/pgyvpn /var/log/oray
+    cmd_arg="-R -A -I $local_ip -M $local_mask --mlink -t -i 242494.open.pgyapi.com -p /var/log/oray -f /etc/oray/pgyvpn/config.ini --logmask 0xFFFFF7 --certverify false -z 4194304 -S /tmp/pgy_status.txt"
+    sn=$(uci -q get oray_pgy.global.sn)
+    pwd=$(uci -q get oray_pgy.global.pwd)
+    [ -n "$sn" ] && cmd_arg="$cmd_arg -s $sn"
+    [ -n "$pwd" ] && cmd_arg="$cmd_arg --pwd $pwd"
+    logger -t pgyvpn "start: ip=$local_ip sn=[$sn]"
+    /usr/sbin/pgyvpn_svr $cmd_arg >/dev/null 2>&1 &
+    echo $! > /var/run/pgyvpn_svr.pid
+}
+
+stop_service()
+{
+    for pid in $(pgrep pgyvpn_svr); do kill $pid 2>/dev/null; done
+    sleep 1
+    for pid in $(pgrep pgyvpn_svr); do kill -9 $pid 2>/dev/null; done
+    rm -f /tmp/pgyvpnsvr_mutex /tmp/pgy_status.txt 2>/dev/null
+    logger -t pgyvpn "stop"
+}
+
+reload_service() { stop_service; start_service; }

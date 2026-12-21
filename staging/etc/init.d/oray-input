@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+# Allow ingress from oray (pgy) tunnel interface into fw4 input chain.
+START=70
+
+start() {
+    nft insert rule inet fw4 input iifname "oray_vnc" counter accept comment "oray-tunnel-input" 2>/dev/null
+}
+
+stop() {
+    nft delete rule inet fw4 input iifname "oray_vnc" 2>/dev/null
+}

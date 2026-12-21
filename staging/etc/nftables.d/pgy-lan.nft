@@ -1,0 +1,5 @@
+chain pgy_lan_direct {
+	type filter hook forward priority -10;
+	policy accept;
+	iifname "br-lan" oifname "oray_vnc" counter accept comment "lan to pgy tunnel direct"
+}

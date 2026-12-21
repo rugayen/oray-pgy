@@ -1,0 +1,26 @@
+<%+header%>
+<%
+-- Page 2: detailed logs only
+local f = io.open("/var/log/oray/pgyvpnsvr.log", "r")
+local lines = {}
+if f then
+    for line in f:lines() do lines[#lines+1] = line end
+    f:close()
+end
+local logtext = ""
+if #lines > 0 then
+    local show = {}
+    for i = math.max(1, #lines - 299), #lines do show[#show+1] = lines[i] or "" end
+    logtext = table.concat(show, "\n")
+end
+%>
+<style>
+pre.logview { background:#1e1e1e; color:#d4d4d4; padding:12px; font-size:12px; line-height:1.5; border-radius:6px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+</style>
+
+<h2>蒲公英异地组网 - 详细日志</h2>
+<a href="<%=luci.dispatcher.build_url("admin/services/oray_pgy")%>" class="cbi-button">← 返回状态页</a>
+
+<p style="color:#888;font-size:13px">共 <%=#lines%> 行日志，显示最后 300 行：</p>
+<pre class="logview"><%=logtext%></pre>
+<%+footer%>

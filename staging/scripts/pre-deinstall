@@ -1,0 +1,10 @@
+#!/bin/sh
+/etc/init.d/oray-input stop 2>/dev/null
+/etc/init.d/oray-input disable 2>/dev/null
+/etc/init.d/orayvpn_s stop
+/etc/init.d/orayvpn_s disable
+uci -q del firewall.pgy_lan_include 2>/dev/null
+uci -q del firewall.pgy 2>/dev/null
+uci -q del_list firewall.@forwarding[-1].dest 2>/dev/null
+rm -f /etc/nftables.d/pgy-lan.nft
+rm -rf /etc/oray
