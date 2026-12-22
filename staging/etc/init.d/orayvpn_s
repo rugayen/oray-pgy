@@ -1,10 +1,38 @@
 #!/bin/sh /etc/rc.common
 # Pgy embedded client v1.7.1.77200 (extracted from H3C 192.168.0.1, musl)
+#
+# Boot-order note (r8): the client is started right after the boot sequence
+# reaches START=62, at which point the WAN (PPPoE) usually has no default
+# route yet. The login API call then blocks on DNS for several seconds and
+# the panel shows "not logged in" until the client happens to retry. Waiting
+# for a default route before spawning the client removes that window.
 START=62
 STOP=62
 # no procd tracking: plain daemon script
 stop() { stop_service; }
-start() { start_service; }
+start() { start_service; start_login_watchdog; }
+
+# Seconds to wait for a default route before giving up and starting anyway.
+WAIT_NETWORK="${ORAY_WAIT_NETWORK:-120}"
+LOGIN_WATCHDOG=/usr/share/oray/oray-login-watchdog.sh
+WATCHDOG_PIDFILE=/var/run/oray-login-watchdog.pid
+PIDFILE=/var/run/pgyvpn_svr.pid
+# Marker file: present while a start is pending (waiting for the WAN).
+STARTING_MARKER=/var/run/pgyvpn_starting
+
+wait_for_network()
+{
+    i=0
+    while [ "$i" -lt "$WAIT_NETWORK" ]; do
+        # aborted by stop_service in the meantime
+        [ -f "$STARTING_MARKER" ] || return 1
+        ip route 2>/dev/null | grep -q '^default' && return 0
+        sleep 1
+        i=$((i + 1))
+    done
+    logger -t pgyvpn "no default route after ${WAIT_NETWORK}s, starting anyway"
+    return 0
+}
 
 start_service()
 {
@@ -29,17 +57,56 @@ start_service()
     [ -n "$sn" ] && cmd_arg="$cmd_arg -s $sn"
     [ -n "$pwd" ] && cmd_arg="$cmd_arg --pwd $pwd"
     logger -t pgyvpn "start: ip=$local_ip sn=[$sn]"
-    /usr/sbin/pgyvpn_svr $cmd_arg >/dev/null 2>&1 &
-    echo $! > /var/run/pgyvpn_svr.pid
+    rm -f "$PIDFILE"
+    : > "$STARTING_MARKER"
+    # Spawn in a subshell so the boot sequence is not blocked while we wait
+    # for the WAN to come up.
+    (
+        wait_for_network
+        [ -f "$STARTING_MARKER" ] || exit 0
+        /usr/sbin/pgyvpn_svr $cmd_arg >/dev/null 2>&1 &
+        echo $! > "$PIDFILE"
+        # Keep the "starting" marker for a few seconds: the watchdog polls
+        # every 30s and may run right after the fork, before the new
+        # process shows up in the process table.
+        sleep 5
+        rm -f "$STARTING_MARKER"
+    ) &
+}
+
+start_login_watchdog()
+{
+    [ -x "$LOGIN_WATCHDOG" ] || return 0
+    stop_login_watchdog
+    # make sure no stale instance from a previous run is left behind.
+    # Match the exact interpreter invocation so unrelated shells that merely
+    # mention the path on their command line are not killed.
+    for pid in $(pgrep -f "^/bin/sh $LOGIN_WATCHDOG" 2>/dev/null); do
+        kill "$pid" 2>/dev/null
+    done
+    "$LOGIN_WATCHDOG" >/dev/null 2>&1 &
+    echo $! > "$WATCHDOG_PIDFILE"
+}
+
+stop_login_watchdog()
+{
+    [ -f "$WATCHDOG_PIDFILE" ] && kill "$(cat "$WATCHDOG_PIDFILE")" 2>/dev/null
+    rm -f "$WATCHDOG_PIDFILE"
+    for pid in $(pgrep -f "^/bin/sh $LOGIN_WATCHDOG" 2>/dev/null); do
+        kill "$pid" 2>/dev/null
+    done
 }
 
 stop_service()
 {
+    # cancel a pending start so it does not spawn the client after we stop
+    rm -f "$STARTING_MARKER"
+    stop_login_watchdog
     for pid in $(pgrep pgyvpn_svr); do kill $pid 2>/dev/null; done
     sleep 1
     for pid in $(pgrep pgyvpn_svr); do kill -9 $pid 2>/dev/null; done
-    rm -f /tmp/pgyvpnsvr_mutex /tmp/pgy_status.txt 2>/dev/null
+    rm -f /tmp/pgyvpnsvr_mutex /tmp/pgy_status.txt "$PIDFILE" 2>/dev/null
     logger -t pgyvpn "stop"
 }
 
-reload_service() { stop_service; start_service; }
+reload_service() { stop_service; start_service; start_login_watchdog; }
