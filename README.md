@@ -16,10 +16,10 @@
 
 | 版本 | 文件 | 说明 |
 |---|---|---|
-| **r8（推荐）** | `oray-pkg-1.7.1.77200-r8.apk` | **修复重启后未自动登录**：init 脚本原在 START=62 就拉起客户端，此时 PPPPoE WAN 尚未拨通（无默认路由），登录 API 的 DNS 解析阻塞、状态停在 LOG OUT，能否自愈取决于客户端自身重试节奏，PPPoE 拨号慢时延迟可达 1~2 分钟。r8 改为**等默认路由出现再启动客户端**（最长 120s，子 shell 后台执行不阻塞启动序列），并新增登录守护：进程消失自动拉起、持续 LOG OUT 超 300s 自动重启服务。**已实测**：重启后 31 秒客户端按预期等待路由未启动，1 分钟后 LOG ON，隧道恢复，无重启循环。 |
-| **r7** | `oray-pkg-1.7.1.77200-r7.apk` | **修复 r6 的持久化缺陷**：实测 r6 设备重启后 `oray-tunnel-input` 规则会丢——fw4 在 init 序列后期会再 reload 一次，把启动时手工 insert 的规则清掉。r7 内置 `/usr/share/oray/oray-input-watchdog.sh` 守护（10 秒轮询），规则被 fw4 重建时自动补回；`nft delete rule` 改按 handle 删除并去重；脚本权限位修正为 755。**已实测**：重启后规则存在、watchdog 存活、firewall restart 后 10 秒内恢复。 |
-| **r6** | `oray-pkg-1.7.1.77200-r6.apk` | **新增隧道入站放行**：内置 `/etc/init.d/oray-input`（START=70），安装时自动 enable+start，把 `iifname "oray_vnc" counter accept` 插入 fw4 input 链顶部——解决**隧道对端设备访问本机服务被 fw4 input 默认 drop 拒绝**的问题（NEO4 等设备 ping/HTTP/SSH 到网关 100% 丢包的根因）。⚠️ 重启后规则会丢，请用 r7。 |
-| **r5** | `oray-pkg-1.7.1.77200-r5.apk` | 修复 r4 的 `pgy-lan.nft` 链名冲突——r4 及以前版本的片段声明 `chain forward {}` 与 fw4 基链同名，**设备重启后 fw4 加载失败、LAN 断网**；r5 改为独立 priority -10 基链，重启安全。 |
+| **r8（推荐）** | `oray-pgy-1.7.1.77200-r8.apk` | **修复重启后未自动登录**：init 脚本原在 START=62 就拉起客户端，此时 PPPPoE WAN 尚未拨通（无默认路由），登录 API 的 DNS 解析阻塞、状态停在 LOG OUT，能否自愈取决于客户端自身重试节奏，PPPoE 拨号慢时延迟可达 1~2 分钟。r8 改为**等默认路由出现再启动客户端**（最长 120s，子 shell 后台执行不阻塞启动序列），并新增登录守护：进程消失自动拉起、持续 LOG OUT 超 300s 自动重启服务。**已实测**：重启后 31 秒客户端按预期等待路由未启动，1 分钟后 LOG ON，隧道恢复，无重启循环。 |
+| **r7** | `oray-pgy-1.7.1.77200-r7.apk` | **修复 r6 的持久化缺陷**：实测 r6 设备重启后 `oray-tunnel-input` 规则会丢——fw4 在 init 序列后期会再 reload 一次，把启动时手工 insert 的规则清掉。r7 内置 `/usr/share/oray/oray-input-watchdog.sh` 守护（10 秒轮询），规则被 fw4 重建时自动补回；`nft delete rule` 改按 handle 删除并去重；脚本权限位修正为 755。**已实测**：重启后规则存在、watchdog 存活、firewall restart 后 10 秒内恢复。 |
+| **r6** | `oray-pgy-1.7.1.77200-r6.apk` | **新增隧道入站放行**：内置 `/etc/init.d/oray-input`（START=70），安装时自动 enable+start，把 `iifname "oray_vnc" counter accept` 插入 fw4 input 链顶部——解决**隧道对端设备访问本机服务被 fw4 input 默认 drop 拒绝**的问题（NEO4 等设备 ping/HTTP/SSH 到网关 100% 丢包的根因）。⚠️ 重启后规则会丢，请用 r7。 |
+| **r5** | `oray-pgy-1.7.1.77200-r5.apk` | 修复 r4 的 `pgy-lan.nft` 链名冲突——r4 及以前版本的片段声明 `chain forward {}` 与 fw4 基链同名，**设备重启后 fw4 加载失败、LAN 断网**；r5 改为独立 priority -10 基链，重启安全。 |
 | **r4** | `oray-pgy-1.7.1.77200-r4.apk` | 中文界面全面改版（仿 iStoreEnhance 标准 LuCI 布局）+ 组网完成自动隐藏配置区 + init start/stop 修复 + 日志页返回改 GET（不再触发"重新提交表单"）。⚠️ pgy-lan.nft 有链名冲突 bug，重启断网，建议用 r5。 |
 | **r3** | `oray-pgy-1.7.1.77200-r3.apk` | 在 r2 基础上**修复 init 脚本 procd 死锁**——r2 的"保存并应用"会卡死、刷新网页重新提交表单，r3 彻底修复。 |
 | r2 | `oray-pgy-1.7.1.77200-r2.apk` | 新增 LAN→隧道防火墙放行：`pgy-lan.nft` + 安装时自动注册 UCI include；卸载时对称清理。 |
@@ -79,10 +79,10 @@ init 脚本 r1/r2 声明了 `USE_PROCD=1`（procd 跟踪模式）但 `start_serv
 
 ```sh
 # 上传到设备（本地执行）
-scp oray-pkg-1.7.1.77200-r8.apk root@<设备IP>:/tmp/
+scp oray-pgy-1.7.1.77200-r8.apk root@<设备IP>:/tmp/
 
 # 设备上安装（本机 apk 的依赖解析会因联网挂起，需加这两个参数）
-apk add --force-non-repository --allow-untrusted /tmp/oray-pkg-1.7.1.77200-r8.apk
+apk add --force-non-repository --allow-untrusted /tmp/oray-pgy-1.7.1.77200-r8.apk
 ```
 
 > 说明：本机 `apk add` 在解析仓库依赖时会联网挂起；`--force-non-repository` 强制按本地包安装，`--allow-untrusted` 允许未签名包。两者都不影响包内文件的落盘与安装脚本执行。
@@ -145,11 +145,11 @@ apk del oray-pgy
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `oray-pkg-1.7.1.77200-r8.apk` | 2,638,335 bytes | `2a3b8b304516e16a8bbe03e1d6b00baba0deef3d97a30b606f6b1bd82b4297e7` |
-| `oray-pkg-1.7.1.77200-r7.apk` | 2,636,538 bytes | `2724e1b279669ab58985674eafbba9ecb0e6ddd461b35471bd5e5f58e42eecd6` |
-| `oray-pkg-1.7.1.77200-r6.apk` | 2,635,249 bytes | `e6af70d7120f0f77e214e9b529d2f6c34deb3ee0486e28861153ff601cd4a045` |
-| `oray-pkg-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
-| `oray-pkg-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
+| `oray-pgy-1.7.1.77200-r8.apk` | 2,638,335 bytes | `2a3b8b304516e16a8bbe03e1d6b00baba0deef3d97a30b606f6b1bd82b4297e7` |
+| `oray-pgy-1.7.1.77200-r7.apk` | 2,636,538 bytes | `2724e1b279669ab58985674eafbba9ecb0e6ddd461b35471bd5e5f58e42eecd6` |
+| `oray-pgy-1.7.1.77200-r6.apk` | 2,635,249 bytes | `e6af70d7120f0f77e214e9b529d2f6c34deb3ee0486e28861153ff601cd4a045` |
+| `oray-pgy-1.7.1.77200-r5.apk` | 2,635,064 bytes | `458a54c7c9171e4f0f79b6677a097a92fa5b060d6d856f84eb56c779a471b205` |
+| `oray-pgy-1.7.1.77200-r4.apk` | 2,635,390 bytes | `b7e67d0a1d69fe828b66abd1aca4f68c38eea851864cb9541460208617f83300` |
 | `oray-pgy-1.7.1.77200-r3.apk` | 2,634,200 bytes | `7fda32869798af95c0f877ac59427e521fa445ca2e45522f5fefe17a76d72750` |
 | `oray-pgy-1.7.1.77200-r2.apk` | 2,634,211 bytes | `440348efb135d50c12ef4deac534e8bce33a39b0804a3eed87933cab701f88e9` |
 | `oray-pgy-1.7.1.77200.apk`（r1） | 2,634,098 bytes | `f56ab62ff46f532b82e3a41c9f29477717be6330633d9bfb32a9ffc0de9d6b48` |
@@ -435,7 +435,7 @@ $APK mkpkg \
   --script 'post-install:staging/scripts/post-install' \
   --script 'pre-deinstall:staging/scripts/pre-deinstall' \
   --files staging \
-  --output oray-pkg-1.7.1.77200-r8.apk
+  --output oray-pgy-1.7.1.77200-r8.apk
 ```
 
 > 注：mkpkg 来自 apk-tools master 源码编译（`src/app_mkpkg.c`），GitHub Actions 里用 `apt install meson ninja-build` + `meson setup` + `ninja -C build` 构建。编译产物可执行文件在 `build/src/apk`（meson 输出路径，不是 `build/apk`）。
@@ -445,9 +445,9 @@ $APK mkpkg \
 验证与交付：
 
 ```sh
-apk adbdump oray-pkg-1.7.1.77200-r8.apk | grep -E 'name:|version:|arch:'
+apk adbdump oray-pgy-1.7.1.77200-r8.apk | grep -E 'name:|version:|arch:'
 mkdir -p /tmp/extest && cd /tmp/extest
-apk extract --allow-untrusted oray-pkg-1.7.1.77200-r6.apk
+apk extract --allow-untrusted oray-pgy-1.7.1.77200-r6.apk
 ls /tmp/extest/etc/nftables.d/ /tmp/extest/scripts/
 # 用 rcp 拉回本地工作区，然后清理设备上所有临时文件
 ```

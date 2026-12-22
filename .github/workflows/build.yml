@@ -51,19 +51,19 @@ jobs:
             --script 'post-install:staging/scripts/post-install' \
             --script 'pre-deinstall:staging/scripts/pre-deinstall' \
             --files staging \
-            --output oray-pkg-1.7.1.77200-r8.apk
-          ls -l oray-pkg-1.7.1.77200-r8.apk
-          sha256sum oray-pkg-1.7.1.77200-r8.apk
+            --output oray-pgy-1.7.1.77200-r8.apk
+          ls -l oray-pgy-1.7.1.77200-r8.apk
+          sha256sum oray-pgy-1.7.1.77200-r8.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: oray-pkg-r8
-          path: oray-pkg-1.7.1.77200-r8.apk
+          name: oray-pgy-r8
+          path: oray-pgy-1.7.1.77200-r8.apk
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
-          files: oray-pkg-1.7.1.77200-r8.apk
+          files: oray-pgy-1.7.1.77200-r8.apk
           generate_release_notes: true
